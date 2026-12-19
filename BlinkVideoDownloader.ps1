@@ -2,7 +2,7 @@
 #
 # Author: Nayrk
 # Date: 12/28/2018
-# Last Updated: 12/07/2025
+# Last Updated: 12/06/2026
 # Purpose: To download all Blink videos locally to the PC. Existing videos will be skipped.
 # Output: All Blink videos downloaded in the following directory format.
 #         Default Location Desktop - "C:\temp\Blink"
@@ -25,6 +25,7 @@
 #          11/30/2025 - Updated to download thumbnails getting url from the homescreen endpoint
 #          12/07/2025 - Updated to support PKCE
 #          06/27/2026 - Support to return code 202 for 2FA-signin
+#          12/06/2026 - Updated to version v4 of the blink API
 #######################################################################################################################
 
 # Change saveDirectory directory if you want the Blink Files to be saved somewhere else, default is user Desktop
@@ -495,7 +496,7 @@ while (1)
     echo "`nStarting download cycle..."
     
     # Get homescreen info - single endpoint with all camera and network data
-    $homescreenUri = "https://rest-$script:region.immedia-semi.com/api/v3/accounts/$script:accountID/homescreen"
+    $homescreenUri = "https://rest-$script:region.immedia-semi.com/api/v4/accounts/$script:accountID/homescreen"
     $homescreen = Invoke-RestMethod -UseBasicParsing $homescreenUri -Method Get -Headers (Get-AuthHeaders)
     
     # Build network name lookup dictionary
@@ -552,14 +553,14 @@ while (1)
     }
     
     # Download videos
-    $pageNum = 1
+    $pagination = ""
     $videoCount = 0
 
     # Continue to download videos from each page until all are downloaded
     while ( 1 )
     {
         # Get media list with fresh headers
-        $uri = 'https://rest-'+ $script:region +'.immedia-semi.com/api/v1/accounts/'+ $script:accountID +'/media/changed?since=2015-04-19T23:11:20+0000&page=' + $pageNum
+        $uri = 'https://rest-'+ $script:region +'.immedia-semi.com/api/v4/accounts/'+ $script:accountID +'/media' + $pagination
         $response = Invoke-RestMethod -UseBasicParsing $uri -Method Get -Headers (Get-AuthHeaders)
         
         # No more videos to download, exit from loop
@@ -582,16 +583,13 @@ while (1)
             # Get video timestamp in local time
             $videoTime = Get-Date -Date $timestamp -Format "yyyy-MM-dd_HH-mm-ss"
 
-            # Download address of video clip
-            $videoURL = 'https://rest-'+ $script:region +'.immedia-semi.com' + $address
-            
             # Download video if it is new
             $path = "$saveDirectory\Blink\$network\$camera"
             $videoPath = "$path\$videoTime.mp4"
             if (-not (Test-Path $videoPath)){
                 try {
                     # Use fresh headers for each video download
-                    Invoke-RestMethod -UseBasicParsing $videoURL -Method Get -Headers (Get-AuthHeaders) -OutFile $videoPath 
+                    Invoke-RestMethod -UseBasicParsing $address -Method Get -Headers (Get-AuthHeaders) -OutFile $videoPath 
 					$httpCode = $_.Exception.Response.StatusCode.value__		
 					if($httpCode -ne 404){
 						echo "Downloading video for $camera camera in $network."
@@ -603,7 +601,11 @@ while (1)
                 }
             }
         }
-        $pageNum += 1
+        # Stop if the API returns no key for a next page (prevents an endless loop)
+        if (-not $response.pagination_key) {
+            break
+        }
+        $pagination = "?pagination_key=" + $response.pagination_key
     }
     
     if ($videoCount -gt 0) {
