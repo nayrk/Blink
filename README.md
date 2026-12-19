@@ -1,5 +1,8 @@
 # Unofficial Amazon Blink Video Downloader
 
+> **Maintained fork.** The original repository ([nayrk/Blink](https://github.com/nayrk/Blink)) is no longer maintained. This fork keeps the script working with the current Blink API.
+> Latest update: December 2026 (Blink API v4). Download the latest version from [Releases](https://github.com/tpgal/Blink/releases) and report problems in this fork's [Issues](https://github.com/tpgal/Blink/issues).
+
 I am not affiliated with the company in any way. My goal and sole purpose was to view my videos on my desktop PC and for archival purposes.
 
 ## Usage
